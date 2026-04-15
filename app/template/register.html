@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng ký - BookStore</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row w-full max-w-4xl h-auto md:h-[650px]">
+        
+        <div class="hidden md:block md:w-1/2">
+            <img src="https://media.timeout.com/images/103637416/image.jpg" 
+                 alt="Library" 
+                 class="w-full h-full object-cover">
+        </div>
+
+        <div class="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
+            <div class="text-center mb-6">
+                <a href="/" class="text-3xl font-bold text-blue-600 flex items-center justify-center">
+                    <i class="fa-solid fa-book-open mr-2"></i>BookStore
+                </a>
+                <h2 class="text-xl font-semibold text-gray-700 mt-2">Tạo tài khoản mới</h2>
+            </div>
+
+            <form id="registerForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Tên đăng nhập</label>
+                    <input type="text" id="username" required 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="email" required 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Mật khẩu</label>
+                    <input type="password" id="password" required 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Xác nhận mật khẩu</label>
+                    <input type="password" id="confirm_password" required 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                </div>
+
+                <div id="errorMessage" class="hidden text-red-500 text-sm text-center bg-red-50 p-2 rounded border border-red-200">
+                </div>
+
+                <button type="submit" 
+                        class="w-full bg-blue-600 text-white py-2.5 rounded-lg font-bold hover:bg-blue-700 shadow-md transition duration-200">
+                    ĐĂNG KÝ NGAY
+                </button>
+            </form>
+
+            <div class="mt-6 text-center text-sm text-gray-600">
+                Đã có tài khoản? <a href="/login" class="text-blue-600 font-bold hover:underline">Đăng nhập</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const registerForm = document.getElementById('registerForm');
+        const errorMessage = document.getElementById('errorMessage');
+
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorMessage.classList.add('hidden');
+
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const confirm = document.getElementById('confirm_password').value;
+
+            // Kiểm tra mật khẩu khớp nhau ở phía client
+            if (password !== confirm) {
+                errorMessage.textContent = "Mật khẩu xác nhận không khớp!";
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                // Gửi dữ liệu dưới dạng JSON theo yêu cầu của hàm register
+                const response = await fetch('/api/v1/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: username,
+                        email: email,
+                        password: password
+                    })
+                });
+
+                if (response.ok) {
+                    alert("Đăng ký thành công! Hãy đăng nhập để tiếp tục.");
+                    window.location.href = '/login';
+                } else {
+                    const errorData = await response.json();
+                    // Hiển thị lỗi từ Backend (ví dụ: Trùng username/email)
+                    errorMessage.textContent = errorData.detail || "Đăng ký thất bại, vui lòng thử lại.";
+                    errorMessage.classList.remove('hidden');
+                }
+            } catch (error) {
+                errorMessage.textContent = "Lỗi kết nối máy chủ!";
+                errorMessage.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

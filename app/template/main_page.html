@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookStore - Thế giới tri thức</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between">
+            <a href="/" class="text-2xl font-bold text-blue-600 mb-4 md:mb-0">
+                <i class="fa-solid fa-book-open mr-2"></i>BookStore
+            </a>
+
+            <div class="relative w-full md:w-2/3 lg:w-1/2">
+                <form action="/search" method="GET" class="flex items-center">
+                    <div class="relative flex-grow">
+                        <input type="text" name="q" value="{{ keyword if keyword else '' }}"
+                               placeholder="Tìm kiếm..." 
+                               class="w-full pl-10 pr-4 py-2 rounded-l-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <div class="absolute left-3 top-2.5 text-gray-400">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </div>
+                    </div>
+                    
+                    <select name="t" class="bg-gray-100 border-t border-b border-r border-gray-300 text-gray-700 py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                        <option value="all" {% if filter_type == 'all' %}selected{% endif %}>Tất cả</option>
+                        <option value="name" {% if filter_type == 'name' %}selected{% endif %}>Tên sách</option>
+                        <option value="author" {% if filter_type == 'author' %}selected{% endif %}>Tác giả</option>
+                        <option value="genre" {% if filter_type == 'genre' %}selected{% endif %}>Thể loại</option>
+                    </select>
+                    
+                    <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-r-full hover:bg-blue-700 transition font-medium">
+                        Tìm
+                    </button>
+                </form>
+            </div>
+
+            <div class="flex items-center space-x-6 mt-4 md:mt-0">
+                <a href="/cart" class="relative hover:text-blue-600 transition">
+                    <i class="fa-solid fa-cart-shopping text-xl"></i>
+                    <span class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">0</span>
+                </a>
+                <div id="auth-zone">
+                    <a href="/login" class="hover:text-blue-600 transition">Đăng nhập</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section class="bg-blue-600 py-12 text-white">
+        <div class="container mx-auto px-4 text-center">
+            {% if keyword %}
+                <h1 class="text-4xl font-bold mb-4">Kết quả tìm kiếm cho "{{ keyword }}"</h1>
+                <p class="text-blue-100">Tìm thấy {{ books|length }} cuốn sách phù hợp</p>
+            {% else %}
+                <h1 class="text-4xl font-bold mb-4">Khám phá thế giới qua từng trang sách</h1>
+                <p class="text-blue-100 mb-8"></p>
+            {% endif %}
+        </div>
+    </section>
+
+    <main class="container mx-auto px-4 py-12">
+        <h2 class="text-2xl font-bold mb-8 flex items-center">
+            <span class="bg-blue-600 w-2 h-8 mr-3 rounded"></span>
+            {{ "Kết quả lọc" if keyword else "Sách mới cập nhật" }}
+        </h2>
+
+        {% if books|length == 0 %}
+            <div class="text-center py-20">
+                <i class="fa-solid fa-box-open text-6xl text-gray-300 mb-4"></i>
+                <p class="text-gray-500 text-xl">Rất tiếc, không tìm thấy cuốn sách nào.</p>
+                <a href="/" class="text-blue-600 mt-4 inline-block hover:underline">Quay lại trang chủ</a>
+            </div>
+        {% else %}
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+                {% for book in books %}
+                <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-xl transition-all group flex flex-col">
+                    <div class="relative">
+                        <img src="{{ book.image if book.image else 'https://via.placeholder.com/300x400?text=No+Image' }}" 
+                             alt="{{ book.name }}" 
+                             class="w-full h-64 object-cover group-hover:scale-105 transition-transform">
+                        {% if not keyword %}
+                        <div class="absolute top-2 right-2 bg-blue-600 text-white text-xs px-2 py-1 rounded">Mới</div>
+                        {% endif %}
+                    </div>
+                    <div class="p-4 flex flex-col flex-grow">
+                        <h3 class="font-bold text-gray-900 mb-1 truncate" title="{{ book.name }}">
+                            {{ book.name }}
+                        </h3>
+                        
+                        <p class="text-sm text-gray-500 mb-2 italic truncate">
+                            {% for author in book.authors %}
+                                {{ author.name }}{% if not loop.last %}, {% endif %}
+                            {% endfor %}
+                        </p>
+
+                        <div class="flex items-center justify-between mt-auto">
+                            <span class="text-blue-600 font-bold">{{ "{:,.0f}".format(book.price) }}đ</span>
+                            <button class="text-gray-400 hover:text-red-500 transition">
+                                <i class="fa-solid fa-heart"></i>
+                            </button>
+                        </div>
+                        
+                        <button onclick="addToCart('{{ book.id }}')" 
+                                class="w-full mt-4 bg-gray-100 text-blue-600 py-2 rounded-lg font-semibold hover:bg-blue-600 hover:text-white transition">
+                            Thêm vào giỏ
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </main>
+
+    <footer class="bg-gray-800 text-gray-400 py-12 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2026 BookStore.</p>
+        </div>
+    </footer>
+
+    <script>
+        async function addToCart(bookId) {
+            try {
+                const response = await fetch('/api/v1/cart/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ book_id: bookId, quantity: 1 })
+                });
+                if (response.ok) { alert("Đã thêm sách vào giỏ hàng!"); }
+                else { alert("Lỗi khi thêm vào giỏ"); }
+            } catch (error) { alert("Có lỗi xảy ra."); }
+        }
+    </script>
+    <script>
+    // Hàm kiểm tra trạng thái và cập nhật giao diện
+    function checkAuth() {
+        const token = localStorage.getItem('access_token');
+        const authZone = document.getElementById('auth-zone');
+        
+        if (token) {
+            authZone.innerHTML = `
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm font-medium text-blue-600 flex items-center">
+                        <i class="fa-solid fa-circle-user mr-1.5 text-lg"></i> Thành viên
+                    </span>
+                    <button onclick="logout()" class="text-gray-500 hover:text-red-600 transition text-sm font-bold">
+                        Đăng xuất
+                    </button>
+                </div>
+            `;
+        }
+    }
+
+    // Hàm đăng xuất
+    function logout() {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('token_type');
+        window.location.reload(); // Tải lại trang để cập nhật giao diện
+    }
+
+    // Cập nhật hàm addToCart để yêu cầu đăng nhập
+    async function addToCart(bookId) {
+        const token = localStorage.getItem('access_token');
+        
+        if (!token) {
+            alert("Vui lòng đăng nhập để mua hàng!");
+            window.location.href = '/login';
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/v1/cart/add', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}` // Gửi token lên server
+                },
+                body: JSON.stringify({ book_id: bookId, quantity: 1 })
+            });
+            
+            if (response.ok) { 
+                alert("Đã thêm sách vào giỏ hàng!"); 
+            } else { 
+                const err = await response.json();
+                alert("Lỗi: " + (err.detail || "Không thể thêm vào giỏ")); 
+            }
+        } catch (error) { 
+            alert("Có lỗi kết nối đến máy chủ."); 
+        }
+    }
+
+    // Chạy kiểm tra auth ngay khi load trang
+    document.addEventListener('DOMContentLoaded', checkAuth);
+</script>
+</body>
+</html>
