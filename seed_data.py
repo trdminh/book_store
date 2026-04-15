@@ -6,13 +6,11 @@ from app.database import AsyncSessionLocal, engine, Base
 from app import models, auth
 
 async def seed_data():
-    # Đảm bảo bảng đã tồn tại
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
     async with AsyncSessionLocal() as db:
         try:
-            # 1. Tạo User Admin (Check theo username)
             admin_check = await db.execute(select(models.User).where(models.User.username == "admin"))
             admin_user = admin_check.scalars().first()
             if not admin_user:
@@ -24,7 +22,6 @@ async def seed_data():
                 )
                 db.add(admin_user)
 
-            # 2. Tạo Thể loại (Check theo name)
             async def get_or_create_genre(name: str):
                 res = await db.execute(select(models.Genre).where(models.Genre.name == name))
                 genre = res.scalars().first()
@@ -33,7 +30,6 @@ async def seed_data():
                     db.add(genre)
                 return genre
 
-            # 3. Tạo Tác giả (Check theo fullname)
             async def get_or_create_author(fullname: str, description: str):
                 res = await db.execute(select(models.Author).where(models.Author.fullname == fullname))
                 author = res.scalars().first()
@@ -76,13 +72,11 @@ async def seed_data():
             astronomy = await get_or_create_genre("Thiên văn học")
             satire = await get_or_create_genre("Trào phúng")
 
-            # 2. Tạo tác giả Vũ Trọng Phụng
             author_vtp = await get_or_create_author(
                 "Vũ Trọng Phụng", 
                 "Vũ Trọng Phụng là một nhà văn, nhà báo nổi tiếng của Việt Nam vào đầu thế kỷ 20, được mệnh danh là 'ông vua phóng sự đất Bắc' với phong cách trào phúng, hiện thực sắc sảo."
             )
 
-            # 3. Thêm cuốn sách "Số đỏ"
             await create_book_if_not_exists(
                 name="Số đỏ",
                 description="Tác phẩm trào phúng kinh điển xoay quanh cuộc đời của Xuân Tóc Đỏ và sự 'âu hóa' rởm đời của xã hội thượng lưu Hà Nội những năm 1930. Một bức tranh hiện thực đầy châm biếm về sự lố lăng của xã hội thời bấy giờ.",
